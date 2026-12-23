@@ -4,7 +4,7 @@
 
   const TEXT = {
     en: {
-      demoreel: "Demoreel", projects: "Projects", music: "Music", sound: "Sound design", contact: "Contact",
+      home: "Home", demoreel: "Demoreel", projects: "Projects", music: "Music", sound: "Sound design", contact: "Contact",
       demos: "Demos / Styles", musicDemos: "Music demos", resume: "Download resume", all: "All",
       back: "All projects", about: "About", work: "My work", listen: "Listen", see: "See the project",
       prev: "Previous project", next: "Next project", project: "Project", demosIntro: "Pick a style.",
@@ -16,7 +16,7 @@
       notFound: "This project doesn't exist.", player: "Audio player", top: "Back to top", language: "Language",
     },
     fr: {
-      demoreel: "Demoreel", projects: "Projets", music: "Musique", sound: "Sound design", contact: "Contact",
+      home: "Accueil", demoreel: "Demoreel", projects: "Projets", music: "Musique", sound: "Sound design", contact: "Contact",
       demos: "Démos / Styles", musicDemos: "Démos musicales", resume: "Télécharger le CV", all: "Tous",
       back: "Tous les projets", about: "Le projet", work: "Mon travail", listen: "Écouter", see: "Voir le projet",
       prev: "Projet précédent", next: "Projet suivant", project: "Projet", demosIntro: "Choisissez un style.",
@@ -167,7 +167,7 @@
   function header() {
     const menu = (k, items) => `<div class="drop"><button type="button" aria-expanded="false">${t(k)}<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5"/></svg></button><ul>${items.map(([h, n]) => `<li><a href="${h}">${esc(n)}</a></li>`).join("")}</ul></div>`;
     const of = (k) => PROJECTS.filter((p) => p.type.includes(k)).map((p) => [urlOf.project(p.id), p.title]);
-    $("#top").innerHTML = `<div class="wrap"><a class="name" href="index.html">${esc(SITE.name)}</a>
+    $("#top").innerHTML = `<div class="wrap"><a class="to-home" href="index.html">${t("home")}</a>
       <button class="burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="${t("menu")}"><i></i><i></i></button>
       <nav id="nav"><a href="index.html#demoreel" data-spy="demoreel">${t("demoreel")}</a><a href="index.html#projects" data-spy="projects">${t("projects")}</a>
         ${menu("music", [[urlOf.demos(), t("demos")], ...of("music")])}${menu("sound", of("sound"))}<a href="#contact" data-spy="contact">${t("contact")}</a>
@@ -179,6 +179,7 @@
   function render() {
     lists.clear();
     const page = location.pathname.split("/").pop().replace(/\.html$/, ""), q = new URLSearchParams(location.search);
+    const isHome = page !== "project" && page !== "demos";
     const view = page === "project" ? project(q.get("p")) : page === "demos" ? demos(q.get("s")) : home();
     document.documentElement.lang = lang;
     document.title = view.title;
@@ -187,7 +188,12 @@
     spy?.disconnect();
     spy = new IntersectionObserver((es) => es.forEach((e) => $$(`[data-spy="${e.target.id}"]`).forEach((a) => a.classList.toggle("here", e.isIntersecting))), { rootMargin: "-45% 0px -50% 0px" });
     $$("#main section[id]").forEach((s) => spy.observe(s));
+    document.body.classList.toggle("home", isHome);
+    topBar();
   }
+  // accueil : la barre du haut reste cachée sur la photo, jusqu'à la section demoreel
+  function topBar() { const reel = $("#demoreel"); document.body.classList.toggle("on-hero", !!reel && reel.getBoundingClientRect().top > innerHeight * .4); }
+  ["scroll", "resize"].forEach((n) => addEventListener(n, topBar, { passive: true }));
   const toHash = () => { const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); return !!el; };
   const base = (u) => u.pathname.split("/").pop().replace(/\.html$/, "").replace(/^index$/, "");
   function closeMenus() {
