@@ -444,6 +444,15 @@ const STYLES = [
     ],
   },
   {
+    id: "electro-rock",
+    name: { en: "Electro / Rock", fr: "Électro / Rock" },
+    tracks: [
+      { title: "M", file: "m.mp3", project: "mxgp-26" },
+      { title: "GP VI", file: "gp-vi.mp3", project: "mxgp-26" },
+      { title: "Rider Reveal", file: "rider-reveal.mp3", project: "mxgp-26" },
+    ],
+  },
+  {
     id: "cozy",
     name: { en: "Cozy Music", fr: "Musique cosy" },
     tracks: [
