@@ -13,7 +13,7 @@
       sending: "Sending…", sent: "Message sent. Thank you!", failed: "The message was not sent. Please write to",
       play: "Play", pause: "Pause", seek: "Position in", close: "Close the player", prevTrack: "Previous track",
       nextTrack: "Next track", playVideo: "Play video", menu: "Menu", audioError: "This track can't be played.",
-      notFound: "This project doesn't exist.", player: "Audio player", top: "Back to top", language: "Language",
+      notFound: "This project doesn't exist.", player: "Audio player", volume: "Volume", mute: "Mute", unmute: "Unmute", top: "Back to top", language: "Language",
     },
     fr: {
       home: "Accueil", demoreel: "Demoreel", projects: "Projets", music: "Musique", sound: "Sound design", contact: "Contact",
@@ -25,7 +25,7 @@
       sending: "Envoi…", sent: "Message envoyé. Merci !", failed: "Le message n'est pas parti. Écrivez-moi à",
       play: "Lire", pause: "Pause", seek: "Position dans", close: "Fermer le lecteur", prevTrack: "Piste précédente",
       nextTrack: "Piste suivante", playVideo: "Lire la vidéo", menu: "Menu", audioError: "Ce morceau ne peut pas être lu.",
-      notFound: "Ce projet n'existe pas.", player: "Lecteur audio", top: "Haut de page", language: "Langue",
+      notFound: "Ce projet n'existe pas.", player: "Lecteur audio", volume: "Volume", mute: "Couper le son", unmute: "Remettre le son", top: "Haut de page", language: "Langue",
     },
   };
 
@@ -41,6 +41,9 @@
     play: icon("M8 5.2v13.6L19 12z"), pause: icon("M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"),
     next: icon("M6 5.5v13L15 12zM16 5.5h2.4v13H16z"), prev: icon("M18 5.5v13L9 12zM5.6 5.5H8v13H5.6z"),
     close: icon("M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"),
+    loud: icon("M3 9v6h4l5 5V4L7 9zM14 7.97v8.06a4.5 4.5 0 0 0 0-8.06zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"),
+    low: icon("M3 9v6h4l5 5V4L7 9zM14 7.97v8.06a4.5 4.5 0 0 0 0-8.06z"),
+    mute: icon("M3 9v6h4l5 5V4L7 9zM16.4 8.5l2.1 2.1 2.1-2.1L22 9.9 19.9 12l2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1L15 9.9z"),
   };
 
   let lang = new URLSearchParams(location.search).get("lang") || store.get("lang") || (/^fr/i.test(navigator.language) ? "fr" : "en");
@@ -214,7 +217,7 @@
     if (el.dataset.lang) { lang = el.dataset.lang; store.set("lang", lang); if (/[?&]lang=/.test(location.search) && onWeb) { const u = new URL(location.href); u.searchParams.delete("lang"); history.replaceState(null, "", u.href); } const y = scrollY; header(); render(); scrollTo(0, y); return; }
     if (el.dataset.filter) { filter = el.dataset.filter; $$("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", b === el)); applyFilter(); return; }
     if (el.matches(".track .toggle")) { const li = el.closest(".track"); toggle(lists.get(li.closest(".tracks").dataset.list), +li.dataset.i); return; }
-    if (el.dataset.do) { ({ play: () => toggle(), next: () => step(1), prev: () => step(-1), close: stop })[el.dataset.do](); return; }
+    if (el.dataset.do) { ({ play: () => toggle(), next: () => step(1), prev: () => step(-1), mute, close: stop })[el.dataset.do](); return; }
 
     const box = el.closest(".video");
     if (box && onWeb && !e.ctrlKey && !e.metaKey) {
@@ -275,13 +278,29 @@
   function stop() { audio.pause(); audio.removeAttribute("src"); audio.load(); queue = []; at = -1; $("#player").hidden = true; document.body.classList.remove("has-player"); sync(); paint(); }
   function seek(frac) { const d = audio.duration; if (Number.isFinite(d) && d > 0) audio.currentTime = frac * d; else wantSeek = frac; }
 
+  // volume : 0 à 1, gardé d'une visite à l'autre ; "heard" est le dernier niveau audible, celui qu'on retrouve en remettant le son
+  let heard = Math.min(1, Math.max(.1, +store.get("volume") || 1)), level = heard;
+  function setVolume(v) { level = v; audio.volume = v * v; showVolume(); } // au carré : progression plus naturelle à l'oreille
+  function mute() { setVolume(level ? 0 : heard); }
+  function showVolume() {
+    const b = $("#player .mute"), i = $("#player .level input"); if (!b) return;
+    b.innerHTML = level ? (level > .5 ? ICON.loud : ICON.low) : ICON.mute; b.setAttribute("aria-label", t(level ? "mute" : "unmute"));
+    i.value = Math.round(level * 100); i.style.setProperty("--v", level); i.setAttribute("aria-valuetext", `${i.value} %`);
+  }
+  setVolume(level);
+  // iPhone et iPad ne laissent pas un site régler le volume : on y cache le réglage
+  { const probe = new Audio(); probe.volume = .5; setTimeout(() => document.body.classList.toggle("no-volume", probe.volume !== .5)); }
+
   function playerBar() {
     const k = now(), el = $("#player");
     document.body.classList.remove("audio-error"); document.body.classList.add("has-player");
     el.hidden = false; el.setAttribute("aria-label", t("player")); el.dataset.file = k.file;
     el.innerHTML = `<div class="wrap">${coverHtml(k)}<div class="names"><strong>${esc(k.title)}</strong><span>${esc(k.artist || SITE.name)}</span></div>
       <div class="keys"><button type="button" data-do="prev" aria-label="${t("prevTrack")}">${ICON.prev}</button><button type="button" class="toggle" data-do="play">${ICON.play}</button><button type="button" data-do="next" aria-label="${t("nextTrack")}">${ICON.next}</button></div>
-      ${scrub(k)}<span class="time"></span><button type="button" class="x" data-do="close" aria-label="${t("close")}">${ICON.close}</button></div>`;
+      ${scrub(k)}<span class="time"></span>
+      <div class="end"><div class="volume"><button type="button" class="mute" data-do="mute"></button><div class="level"><input type="range" min="0" max="100" step="5" aria-label="${t("volume")}"></div></div>
+      <button type="button" class="x" data-do="close" aria-label="${t("close")}">${ICON.close}</button></div></div>`;
+    showVolume();
     if ("mediaSession" in navigator) {
       const art = coverOf(k);
       navigator.mediaSession.metadata = new MediaMetadata({ title: k.title, artist: k.artist || SITE.name, artwork: art ? [{ src: new URL(`assets/img/small/${art}`, location.href).href }] : [] });
@@ -302,10 +321,12 @@
     active().forEach((r) => { r.style.setProperty("--p", p); const i = $("input", r); if (!i.matches(":active")) i.value = Math.round(p * 1000); i.setAttribute("aria-valuetext", clock(audio.currentTime)); $(".time", r).textContent = `${clock(audio.currentTime)} / ${clock(d)}`; });
   }
   document.addEventListener("input", (e) => {
+    if (e.target.closest(".level")) return setVolume(e.target.value / 100);
     const s = e.target.closest(".scrub"); if (!s) return;
     const host = s.closest("[data-file]"), frac = e.target.value / 1000;
     if (host.dataset.file === now()?.file) { seek(frac); paint(); } else load(lists.get(host.closest(".tracks").dataset.list), +host.dataset.i, frac);
   });
+  document.addEventListener("change", (e) => { if (e.target.closest(".level") && level >= .1) store.set("volume", heard = level); });
   audio.addEventListener("loadedmetadata", () => { if (wantSeek !== null) { audio.currentTime = wantSeek * audio.duration; wantSeek = null; } paint(); });
   audio.addEventListener("timeupdate", paint);
   ["play", "pause"].forEach((n) => audio.addEventListener(n, sync));
