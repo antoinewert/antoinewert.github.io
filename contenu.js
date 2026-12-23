@@ -491,6 +491,9 @@ const STYLES = [
     id: "horror",
     name: { en: "Horror", fr: "Horreur" },
     tracks: [
+      { title: "Menu", file: "menu.mp3", project: "invokyr" },
+      { title: "Rituel", file: "rituel.mp3", project: "invokyr" },
+      { title: "Gamesroom", file: "gamesroom.mp3", project: "invokyr" },
       { title: "Thème principal", file: "theme-principal.mp3", project: "malfosse" },
       { title: "Dénouement final", file: "denouement-final.mp3", project: "malfosse" },
       { title: "Offrande", file: "offrande.mp3", project: "malfosse" },
