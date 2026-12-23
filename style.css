@@ -170,6 +170,7 @@ address a:hover, .socials a:hover { color: var(--teal); text-decoration-color: c
 .row.flip { grid-template-columns: 5fr 7fr; }
 .row.flip .prose { order: -1; }
 .row.solo { grid-template-columns: minmax(0, 70ch); }
+.row + .row { margin-top: clamp(36px, 5vw, 64px); } /* pages sans morceaux entre les deux blocs */
 .prose p { max-width: 62ch; }
 .prose .btn { margin-top: 24px; }
 .still { width: 100%; border-radius: 10px; }
